@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-let version = "1.3.2"
+let version = "1.3.3"
 
 enum Commands {
   /// How to undo, as the person ran us: the one-line installer passes its own
@@ -37,6 +37,12 @@ enum Commands {
     }
     print()
     warnPendingUpdate()
+    let reset = Pro.resetByUpdate(state: Snapshot().state)
+    if !reset.isEmpty {
+      print(Term.yellow("!") + " The macOS update reset \(reset.count) of your settings. Put them back with: removemacai apply "
+        + reset.map(\.id).joined(separator: " "))
+      if Pro.forSale { print(Term.dim("  Pro puts them back by itself after every macOS update: \(Pro.buyURL.absoluteString)")) }
+    }
     if isOff() {
       print(Term.green("Apple Intelligence is off.") + Term.dim(" Undo with: \(undo)"))
     } else {
@@ -241,7 +247,7 @@ enum Commands {
   static func proLine() {
     if Pro.unlocked { return }
     if Pro.forSale {
-      print(Term.dim("Pro puts these settings back after every macOS update and cleans up weekly. $15 a year or $24 once: \(Pro.buyURL.absoluteString)"))
+      print(Term.dim("Pro puts these settings back after every macOS update and cleans up weekly: \(Pro.buyURL.absoluteString)"))
     }
     print(Term.dim("I make RemoveMacAI by myself. If it was useful, you can sponsor it: https://github.com/sponsors/omlahore"))
   }
