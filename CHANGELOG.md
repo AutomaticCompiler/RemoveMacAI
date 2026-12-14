@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.4
+
+- Blocked model downloads now fail within seconds. Before this, macOS kept retrying them, which could hold up a macOS update for about 2 hours (#109). The profile used to point them at a closed port on your Mac, and now it points them at a folder that doesn't exist on Apple's own download server.
+- If your profile is from 1.3.3 or earlier, the app and `removemacai status` ask you to install the new one at least 3 hours before you update macOS. A download that already started keeps retrying the old address until it times out, even after a restart.
+- `removemacai off` no longer says no models remain when a model folder still holds files. It names the folder and says only macOS can remove them (#45).
+- The Simplified Chinese app uses the names macOS uses in Chinese, such as 描述文件, 访达 and 程序坞, and there is a Chinese README.
+
 ## 1.3.3
 
 - RemoveMacAI Pro now also comes monthly, for $2.99. A monthly key asks you to press Confirm once a month, in the app or with `removemacai pro confirm`, and that is the only time it checks with Polar. Until you confirm, Pro pauses. When the subscription has ended, Pro turns off. Yearly and one-time keys work as before.
