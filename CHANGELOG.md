@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.6
+
+- The RemoveMacAI Pro page shows what Pro costs, and how much the Sunday clean-up would move to the Trash on your Mac right now. It measures that on your Mac and sends nothing.
+- Links to the Pro checkout say where they were opened, such as the app or the website, so I can see which ones people use. They carry nothing about you or your Mac.
+
+## 1.3.5
+
+- Two files with the same name no longer overwrite each other in the Trash when RemoveMacAI moves them with your administrator password (#121, by yuvi2118). Names that differ only in capitals are kept apart too.
+- The one-line installer leaves nothing on your Mac, so when it finishes it now shows the command that installs the free app. The app shows what a macOS update switched back on.
+- `removemacai status` shows the full macOS version, such as 27.2.1 (#124).
+
 ## 1.3.4
 
 - Blocked model downloads now fail within seconds. Before this, macOS kept retrying them, which could hold up a macOS update for about 2 hours (#109). The profile used to point them at a closed port on your Mac, and now it points them at a folder that doesn't exist on Apple's own download server.

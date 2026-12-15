@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-let version = "1.3.4"
+let version = "1.3.6"
 
 enum Commands {
   /// How to undo, as the person ran us: the one-line installer passes its own
@@ -12,7 +12,8 @@ enum Commands {
 
   static func header() {
     let os = ProcessInfo.processInfo.operatingSystemVersion
-    print(Term.bold("RemoveMacAI") + Term.dim(" \(version)  ·  macOS \(os.majorVersion).\(os.minorVersion)"))
+    let patch = os.patchVersion > 0 ? ".\(os.patchVersion)" : ""
+    print(Term.bold("RemoveMacAI") + Term.dim(" \(version)  ·  macOS \(os.majorVersion).\(os.minorVersion)\(patch)"))
     print()
   }
 
@@ -41,7 +42,7 @@ enum Commands {
     if !reset.isEmpty {
       print(Term.yellow("!") + " The macOS update reset \(reset.count) of your settings. Put them back with: removemacai apply "
         + reset.map(\.id).joined(separator: " "))
-      if Pro.forSale { print(Term.dim("  Pro puts them back by itself after every macOS update: \(Pro.buyURL.absoluteString)")) }
+      if Pro.forSale { print(Term.dim("  Pro puts them back by itself after every macOS update: \(Pro.buyURL(from: "cli-update").absoluteString)")) }
     }
     if isOff() {
       print(Term.green("Apple Intelligence is off.") + Term.dim(" Undo with: \(undo)"))
@@ -250,10 +251,26 @@ enum Commands {
     }
   }
 
+  /// The one-line installer leaves nothing behind, so nothing on the Mac can
+  /// say what a macOS update switched back on.
+  static func appLine() {
+    let env = ProcessInfo.processInfo.environment["REMOVEMACAI_UNDO"]
+    let apps = ["/Applications", NSHomeDirectory() + "/Applications"]
+    guard let install = appInstall(undo: env), !apps.contains(where: { FileManager.default.fileExists(atPath: $0 + "/RemoveMacAI.app") }) else { return }
+    print("A macOS update can switch some of this back on. The free app shows you what came back when you open it:")
+    print("  " + install)
+  }
+
+  static func appInstall(undo: String?) -> String? {
+    guard let undo, undo.hasSuffix(" -s revert") else { return nil }
+    return undo.dropLast("revert".count) + "app"
+  }
+
   static func proLine() {
     if Pro.unlocked { return }
+    appLine()
     if Pro.forSale {
-      print(Term.dim("Pro puts these settings back after every macOS update and cleans up weekly: \(Pro.buyURL.absoluteString)"))
+      print(Term.dim("Pro puts these settings back after every macOS update and cleans up weekly: \(Pro.buyURL(from: "cli-finished").absoluteString)"))
     }
     print(Term.dim("I make RemoveMacAI by myself. If it was useful, you can sponsor it: https://github.com/sponsors/omlahore"))
   }
