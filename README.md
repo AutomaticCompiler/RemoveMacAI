@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screens/overview-dark.webp">
-    <img src="docs/screens/overview-light.webp" alt="The RemoveMacAI app" width="840">
+    <img src="docs/screens/app-light.webp" alt="The RemoveMacAI app" width="840">
   </picture>
 </p>
 
@@ -79,7 +79,7 @@ The app and the command line are the same program and share the same undo histor
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screens/privacy-dark.webp">
-    <img src="docs/screens/privacy-light.webp" alt="Privacy settings in RemoveMacAI" width="840">
+    <img src="docs/screens/settings-light.webp" alt="Privacy settings in RemoveMacAI" width="840">
   </picture>
 </p>
 
@@ -88,7 +88,7 @@ The app opens on Apple Intelligence alone. **Show More Tools** in the sidebar br
 | Section | What you can turn off or change |
 |---|---|
 | Apple Intelligence | Siri, Writing Tools, Genmoji, Image Playground, ChatGPT, summaries in Mail, Messages, Safari, Notes and notifications, inline predictions, Spatial Photos, Photos Clean Up, Xcode predictive completion. The models are deleted and blocked from downloading again. Keep any feature you use. |
-| Privacy | Mac Analytics, personalized ads, Improve Siri and Dictation, Improve Search, Spotlight internet results, Look Up suggestions, Safari search suggestions, Game Center |
+| Privacy | Mac Analytics, personalized ads, Improve Siri and Dictation, Improve Search, Spotlight internet results, Look Up suggestions, Safari search suggestions, Game Center, the personal knowledge graph |
 | Annoyances | Clicking the wallpaper hiding every window, desktop widgets, the media keys, all Music launches (including AirPods; opt-in), iPhone Mirroring |
 | Apple apps | Apple Music in the Music app, the Book Store, unused Apple apps in the Dock |
 | Finder | File extensions, hidden files, the path and status bars, folders first, searching the current folder, the extension warning, `.DS_Store` files on network drives, emptying the Trash after 30 days, saving to your Mac instead of iCloud, the Library folder |
@@ -102,7 +102,7 @@ Two presets get you started. **Recommended** turns Apple Intelligence, analytics
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screens/review-dark.webp">
-    <img src="docs/screens/review-light.webp" alt="Reviewing changes before they are applied" width="600">
+    <img src="docs/screens/changes-light.webp" alt="Reviewing changes before they are applied" width="600">
   </picture>
 </p>
 
@@ -165,7 +165,7 @@ An unsupervised phone only honors the Siri and ChatGPT switches.
 - **Models** are removed through Apple's asset service, and the profile points their downloads at a folder that doesn't exist on Apple's own download server, so macOS can't fetch them again.
 - **Storage** cleanup moves files to the Trash, so they aren't gone until you empty it. Unavailable simulators and Time Machine local snapshots are deleted right away by `simctl` and `tmutil`.
 
-System Integrity Protection stays on, nothing under `/System` is modified, and RemoveMacAI collects no data. It makes no network requests, except to GitHub when you choose Check for Updates… in the app, and to Polar when you activate a Pro key or confirm a monthly one.
+System Integrity Protection stays on, nothing under `/System` is modified, and RemoveMacAI collects no data. It makes no network requests, except to GitHub when you choose Check for Updates… or turn on the weekly check in the app, and to Polar when you activate a Pro key or confirm a monthly one.
 
 ## What it doesn't do
 

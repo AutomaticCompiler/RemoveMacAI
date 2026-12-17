@@ -100,6 +100,10 @@ final class AppModel {
     if !on, let page, page != .overview, page != .intelligence, page != .changes, page != .pro { self.page = .overview }
   }
 
+  var weeklyUpdates = Updates.weekly {
+    didSet { Updates.setWeekly(weeklyUpdates) }
+  }
+
   func openWelcome() {
     welcomePage = 0
     showingWelcome = true
@@ -119,9 +123,9 @@ final class AppModel {
   var states: [String: TweakState] = [:]
 
   func reload(resetChoices: Bool) {
-    snapshot = Snapshot()
-    states = Dictionary(uniqueKeysWithValues: Tweaks.all.map { ($0.id, snapshot.state($0)) })
     journal = Engine.loadJournal()
+    snapshot = Snapshot(knowledgeGraph: states[KnowledgeGraph.key] ?? .notApplied)
+    states = Dictionary(uniqueKeysWithValues: Tweaks.all.map { ($0.id, snapshot.state($0)) })
     if resetChoices {
       wanted = Set(states.filter { $0.value == .applied }.map(\.key))
       touched = []
@@ -130,6 +134,25 @@ final class AppModel {
     }
     loadBackground()
     loadModels()
+    loadKnowledgeGraph()
+  }
+
+  private var graphReads = 0
+
+  func loadKnowledgeGraph() {
+    guard let tweak = Tweaks.tweak(KnowledgeGraph.key), tweak.supported else { return }
+    let journaled = journal.entries[KnowledgeGraph.key] != nil
+    graphReads += 1
+    let read = graphReads
+    Task {
+      let state = await Task.detached { KnowledgeGraph.state(journaled: journaled) }.value
+      guard read == graphReads else { return }
+      snapshot.knowledgeGraph = state
+      states[tweak.id] = state
+      if !touched.contains(tweak.id) {
+        if state == .applied { wanted.insert(tweak.id) } else { wanted.remove(tweak.id) }
+      }
+    }
   }
 
   func loadModels() {
@@ -152,6 +175,12 @@ final class AppModel {
   }
 
   var modelTotal: Int64 { modelBytes.values.reduce(0, +) }
+
+  /// Models on disk that no kept feature needs, so they can go.
+  var leftoverBytes: Int64 {
+    guard let kept = currentAI else { return 0 }
+    return Catalog.setsToRemove(keeping: kept).reduce(0) { $0 + (modelBytes[$1] ?? 0) }
+  }
 
   /// The size of these sets, or nil unless every one of them has a reading.
   func modelBytes(_ sets: [String]) -> Int64? { Models.total(sets, read: { self.modelBytes[$0] }) }
@@ -202,6 +231,8 @@ final class AppModel {
   }
 
   var appliedCount: Int { states.values.filter { $0 == .applied }.count }
+  /// Changes when the knowledge graph views should count again.
+  var graphRefresh: [String] { [String(appliedCount), String(describing: states[KnowledgeGraph.key]), String(run == nil)] }
   var availableCount: Int { Tweaks.all.filter { let s = state($0); return s != .unsupported && s != .managed }.count }
 
   /// Tweaks whose wanted state differs from the Mac.
