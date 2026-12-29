@@ -44,7 +44,7 @@ removemacai pro watch on
 removemacai pro clean on
 ```
 
-Activating a key sends the key and this Mac's name to Polar. A monthly key asks you to press Confirm once a month, which checks it again online. `removemacai pro deactivate` also needs the internet to free the activation for another Mac. Pro's other features work offline.
+Activating a key sends the key and this Mac's name to Polar. A monthly key asks you to press Confirm once a month, which checks it again online. `removemacai pro deactivate` also needs the internet to free the activation for another Mac. The app keeps the activation's id in your login keychain, so reinstalling on the same Mac doesn't use another one. You can also remove old activations on [Polar](https://polar.sh/removemacai/portal). Pro's other features work offline.
 
 ## Install
 
@@ -59,6 +59,14 @@ curl -fsSL https://raw.githubusercontent.com/omlahore/RemoveMacAI/main/install.s
 It downloads the latest release, checks its SHA-256 checksum and code signature, puts RemoveMacAI in Applications and opens it. Set `REMOVEMACAI_DEST` to install in another folder. Set `REMOVEMACAI_URL` to use another release folder, including a `file://` URL.
 
 To download it yourself instead, get `RemoveMacAI.zip` from the [latest release](https://github.com/omlahore/RemoveMacAI/releases/latest), unzip it and drag RemoveMacAI to Applications. Apple has notarized the app, so macOS opens it after you click Open once.
+
+With Homebrew:
+
+```sh
+brew install --cask removemacai
+```
+
+The cask also gives you the `removemacai` command.
 
 ### The command line
 
@@ -121,6 +129,7 @@ Two presets get you started. **Recommended** turns Apple Intelligence, analytics
 | `removemacai background` | List other apps' background items; `off` or `on` with their labels |
 | `removemacai clean` | Show the space you can get back; name items to move them to the Trash |
 | `removemacai export <file>` | Write the configuration profile for an MDM |
+| `removemacai fleet` | Delete the models the profile blocks, from an MDM script |
 | `removemacai export <file> --for iphone\|ipad` | Write an iPhone or iPad profile |
 | `removemacai revert` | Undo everything RemoveMacAI changed |
 | `removemacai app` | Open the app |
@@ -147,7 +156,7 @@ removemacai export Privacy.mobileconfig --no-ai analytics personalized-ads spotl
 
 It holds the Apple Intelligence restrictions, the download block for removed models and the locked tweaks. Per-user tweaks such as Finder and Dock settings aren't in the profile; `removemacai apply` sets those on each Mac. `removemacai tweaks --json` reports the state of every tweak for compliance scripts.
 
-If you'd rather have someone else check, the [monthly check](https://omlahore.github.io/RemoveMacAI/teams.html) covers up to 25 Macs for $99 a month. You get a report of the Macs whose settings changed and how to fix each one.
+The profile turns features off and blocks the downloads, but models that are already on a Mac stay there. To delete them, run [removemacai-mdm.sh](docs/mdm/removemacai-mdm.sh) as root from your MDM. It opens no windows. The [guide for Mac admins](https://omlahore.github.io/RemoveMacAI/remove-apple-intelligence-mdm.html) has the steps for Jamf Pro and Intune.
 
 ## iPhone and iPad
 
@@ -198,7 +207,7 @@ Reports so far point at two settings. In macOS 27 the Spotlight window runs as a
 In macOS 27 the Spotlight window runs as a process named Siri. Some system services also stay loaded; they are protected by System Integrity Protection.
 
 **What stops working when Apple Intelligence is off?**
-The features listed above, apps that use Apple's on-device models (the Foundation Models framework and the Use Model action in Shortcuts), Visual Intelligence and natural-language editing in Calendar.
+The features listed above, apps that use Apple's on-device models (the Foundation Models framework and the Use Model action in Shortcuts), Visual Intelligence and natural-language editing in Calendar. To leave the model for other apps, keep a feature that needs it, such as Writing Tools: `removemacai off --keep writing-tools`. That also keeps its files on your Mac.
 
 ## Requirements
 
@@ -213,7 +222,7 @@ macOS 15.1 or later on Apple silicon.
 
 ## Uninstall
 
-Run `removemacai revert` or click Undo Everything in the app, then delete the app or run `brew uninstall removemacai`.
+Run `removemacai revert` or click Undo Everything in the app, then delete the app or run `brew uninstall removemacai`. If you have Pro and won't use it on this Mac again, run `removemacai pro deactivate` first.
 
 ## Acknowledgements
 

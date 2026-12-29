@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0
+
+- New command for managed Macs: `removemacai fleet`. An MDM runs it as root, and it deletes the Apple Intelligence models that the profile blocks. It opens no windows and asks nothing, and its exit code tells the MDM what happened. Someone has to be logged in at the Mac, because macOS only deletes models while someone is.
+- [A guide for Mac admins](https://omlahore.github.io/RemoveMacAI/remove-apple-intelligence-mdm.html) with a script and a profile for Jamf Pro, Intune and other MDMs.
+
+## 1.5.3
+
+- Reinstalling RemoveMacAI on the same Mac no longer uses up another Pro activation. Open this version once before you uninstall, so it can save the one you have (#147).
+- If a Pro key has no activations left, the app says so and links to the page on Polar where you can remove old ones (#147).
+- Before you turn Apple Intelligence off, the app and `removemacai off` tell you that other apps lose Apple's on-device model too, and how to keep it (#145).
+- The text under the Siri switch was wrong. If you keep Siri, Apple's large on-device model stays on your Mac too, and the app now says that.
+
 ## 1.5.2
 
 - On macOS 27, System Settings opens on Privacy & Security instead of the Full Disk Access list. The button is now called Open Privacy & Security and tells you to click Full Disk Access there (#133).

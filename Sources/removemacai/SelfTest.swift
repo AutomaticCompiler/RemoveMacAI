@@ -108,6 +108,9 @@ func selfTest() -> Bool {
     "a kept feature keeps the models it needs, and only those")
   check(Catalog.setsToRemove(keeping: Set(Catalog.availableFeatures.map(\.id))).isEmpty,
     "keeping everything removes nothing")
+  check(Catalog.removesSharedModel(keeping: []) && Catalog.removesSharedModel(keeping: ["chatgpt"])
+    && !Catalog.removesSharedModel(keeping: ["writing-tools"]),
+    "keeping Writing Tools leaves Apple's on-device model for other apps")
   check(Catalog.features.allSatisfy { $0.modelSets.allSatisfy { Catalog.modelSet($0) != nil } },
     "every model set a feature names is in the catalog")
   check(Set(Catalog.features.map(\.id)).count == Catalog.features.count, "feature names are unique")
@@ -642,11 +645,16 @@ func selfTest() -> Bool {
   do {
     let real = (Engine.folder, Engine.writePref, Engine.writeDock, Engine.dockTiles, Engine.setLibraryHidden,
       Engine.launchctl, BackgroundItems.admin, BackgroundItems.items, Pro.agentsFolder, Pro.post, Pro.notify, Pro.restore)
+    let realActivation = (Pro.recall, Pro.remember)
+    var remembered: [String: String] = [:]
+    Pro.recall = { remembered[$0] }
+    Pro.remember = { remembered[$0] = $1 }
     Engine.folder = scratch
     Pro.agentsFolder = scratch.appendingPathComponent("agents").path
     defer {
       (Engine.folder, Engine.writePref, Engine.writeDock, Engine.dockTiles, Engine.setLibraryHidden,
         Engine.launchctl, BackgroundItems.admin, BackgroundItems.items, Pro.agentsFolder, Pro.post, Pro.notify, Pro.restore) = real
+      (Pro.recall, Pro.remember) = realActivation
       Engine.journalBlocked = nil
       try? FileManager.default.removeItem(at: scratch)
     }
@@ -814,6 +822,40 @@ func selfTest() -> Bool {
       check(accepted ? error == nil && Pro.load().key == nil : error == .status(status) && Pro.load().key == state.key,
         "deactivation preserves the key unless Polar accepts it: \(status)")
     }
+    if Pro.forSale {
+      var calls: [String] = []
+      var knownToPolar = true
+      Pro.post = { action, body in
+        calls.append(action)
+        if action == "validate" { return .success((knownToPolar && body["activation_id"] == "first" ? 200 : 404, ["status": "granted", "benefit_id": Pro.monthlyBenefitID])) }
+        return .success((200, ["id": calls.count == 1 ? "first" : "second"]))
+      }
+      Pro.save(Pro.State())
+      let first = Pro.activate("reinstalled")
+      Pro.save(Pro.State())
+      let again = Pro.activate("reinstalled")
+      check(first == nil && again == nil && calls == ["activate", "validate"] && Pro.load().activation == "first"
+        && Pro.load().confirmBy != nil,
+        "reinstalling on the same Mac uses the activation it already has")
+      Pro.save(Pro.State())
+      let answer = Pro.post
+      Pro.post = { action, _ in calls.append(action); return .success((503, [:])) }
+      check(Pro.activate("reinstalled") == .status(503) && calls.last == "validate" && remembered["reinstalled"] == "first",
+        "a Polar outage doesn't use up another activation")
+      Pro.post = answer
+      knownToPolar = false
+      check(Pro.activate("reinstalled") == nil && calls.last == "activate" && Pro.load().activation == "second"
+        && remembered["reinstalled"] == "second",
+        "an activation removed on Polar is replaced by a new one")
+      check(Pro.deactivate() == nil && remembered["reinstalled"] == nil,
+        "deactivating forgets the activation")
+      var older = Pro.State(); older.key = "older"; older.activation = "kept"
+      Pro.save(older)
+      if getuid() != 0 {
+        Pro.rememberActivation()
+        check(remembered["older"] == "kept", "an activation from an earlier version is remembered")
+      }
+    }
     if getuid() != 0 {
       var monthly = Pro.State()
       monthly.key = "test"
@@ -917,6 +959,9 @@ func selfTest() -> Bool {
     && activated(404, [:]) == "\(Pro.LicenseError.notFound)"
     && activated(403, ["detail": "limit reached"]) == "\(Pro.LicenseError.refused("limit reached"))",
     "a Polar activation gives its id, and a missing or refused key says why")
+  check(activated(403, ["detail": "License key activation limit already reached"]) == "\(Pro.LicenseError.full)"
+    && activated(403, ["detail": "License key has expired."]) == "\(Pro.LicenseError.refused("License key has expired."))",
+    "a key with no activations left says how to free one, and an expired key doesn't")
   check(activated(200, ["id": "act", "license_key": ["status": "granted", "benefit_id": Pro.monthlyBenefitID]]) == "act monthly"
     && activated(200, ["id": "act", "license_key": ["status": "granted", "benefit_id": "other"]]) == "act",
     "a monthly key is told apart from yearly and lifetime keys")
@@ -1130,6 +1175,44 @@ func selfTest() -> Bool {
         && KnowledgeGraph.state(journaled: false) == .notApplied,
         "undoing the knowledge graph switch makes macOS build it again")
     } catch { check(false, "the knowledge graph switch: \(error)") }
+  }
+
+  do {
+    let sets = Catalog.availableModelSets.map(\.name)
+    func fleet(
+      stale: Bool = false, available: Bool = true, bytes: Int64? = 100, after: Int64? = 0,
+      failures: [(String, String)] = [], asked: UnsafeMutablePointer<Int>? = nil
+    ) -> Fleet.Outcome {
+      var removed = false
+      return Fleet.deleteBlocked(
+        sets: sets, stale: stale, available: { available }, present: { _ in bytes != 0 },
+        total: { _ in removed ? after : bytes },
+        remove: { _ in removed = true; asked?.pointee += 1; return failures },
+        settle: { $0() })
+    }
+    var asked = 0
+    check(fleet(bytes: 0, asked: &asked) == .done && asked == 0, "fleet deletes nothing on a Mac without models")
+    check(fleet() == .done, "fleet reports success once the models are gone")
+    check(fleet(after: 40) == .modelsRemain && fleet(after: nil) == .modelsRemain
+      && fleet(failures: [(sets[0], "in use")]) == .modelsRemain, "fleet never reports success while models may remain")
+    check(fleet(available: false) == .noAnswer, "fleet says when the asset service is silent")
+    check(fleet(stale: true) == .oldProfile, "fleet says when the profile misses features of this macOS")
+    check(Fleet.blockedSets(isForced: { _, _ in false }).isEmpty && Fleet.blockedSets(isForced: { _, _ in true }) == sets,
+      "fleet only touches models whose download the profile blocks")
+    check(Fleet.person(name: "sam", uid: 501) == 501 && Fleet.person(name: "loginwindow", uid: 0) == nil
+      && Fleet.person(name: "_mbsetupuser", uid: 248) == nil && Fleet.person(name: nil, uid: 0) == nil,
+      "fleet waits at the login window and in Setup Assistant")
+    check(Fleet.userArguments(uid: 502, program: "/tmp/a b/removemacai", minutes: 1.5)
+      == ["asuser", "502", "/usr/bin/sudo", "-u", "#502", "-H", "/tmp/a b/removemacai", "fleet", "--wait", "1.50"],
+      "fleet runs the deletion as the logged-in user")
+    var clock = Date(timeIntervalSince1970: 0)
+    var looks = 0
+    let gaveUp = !Fleet.wait(until: Date(timeIntervalSince1970: 12), { looks += 1; return false }, now: { clock }, sleep: { clock += $0 })
+    check(gaveUp && looks == 4 && clock.timeIntervalSince1970 == 12, "fleet stops waiting at its deadline")
+    check(!Fleet.profileReady(Profile.Installed()) && Fleet.profileReady(Profile.Installed(on: true, ai: true)),
+      "fleet deletes nothing before the profile is on")
+    check(Set(Fleet.Outcome.allCases.map(\.rawValue)).count == Fleet.Outcome.allCases.count
+      && Fleet.Outcome.allCases.filter { $0.rawValue == 0 } == [.done], "only a finished fleet run exits 0")
   }
 
   print(failed == 0 ? Term.green("all checks passed") : Term.red("\(failed) failed"))
